@@ -1,0 +1,47 @@
+use crate::{mask, Device, Request};
+use rusqlite::{params, Connection, Result};
+use serde::Serialize;
+
+pub struct Db(Connection);
+
+#[derive(Serialize)]
+pub struct Record {
+    pub id: i64, pub serial: String, pub model: String, pub operation: String,
+    pub status: String, pub error: Option<String>, pub simulated: bool, pub started_at: String,
+}
+
+impl Db {
+    pub fn open(path: &str) -> Result<Self> { Self::init(Connection::open(path)?) }
+    pub fn memory() -> Result<Self> { Self::init(Connection::open_in_memory()?) }
+    fn init(c: Connection) -> Result<Self> {
+        c.execute_batch("CREATE TABLE IF NOT EXISTS operations(
+            id INTEGER PRIMARY KEY, serial TEXT NOT NULL, model TEXT NOT NULL,
+            operation TEXT NOT NULL, authorization TEXT, status TEXT NOT NULL,
+            error TEXT, simulated INTEGER NOT NULL,
+            started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, finished_at TEXT);")?;
+        Ok(Db(c))
+    }
+    pub(crate) fn start(&self, d: &Device, r: &Request, simulated: bool) -> Result<i64> {
+        self.0.execute(
+            "INSERT INTO operations(serial,model,operation,authorization,status,simulated)
+             VALUES(?1,?2,?3,?4,'running',?5)",
+            params![mask(&d.serial), d.model, format!("{:?}", r.kind), r.authorization, simulated])?;
+        Ok(self.0.last_insert_rowid())
+    }
+    pub(crate) fn finish(&self, id: i64, error: Option<&String>) -> Result<()> {
+        let status = if error.is_some() { "failed" } else { "succeeded" };
+        self.0.execute(
+            "UPDATE operations SET status=?2, error=?3, finished_at=CURRENT_TIMESTAMP WHERE id=?1",
+            params![id, status, error])?;
+        Ok(())
+    }
+    pub fn history(&self) -> Result<Vec<Record>> {
+        let mut q = self.0.prepare("SELECT id,serial,model,operation,status,error,simulated,started_at
+            FROM operations ORDER BY id DESC LIMIT 200")?;
+        let rows = q.query_map([], |r| Ok(Record {
+            id: r.get(0)?, serial: r.get(1)?, model: r.get(2)?, operation: r.get(3)?,
+            status: r.get(4)?, error: r.get(5)?, simulated: r.get(6)?, started_at: r.get(7)?,
+        }))?;
+        rows.collect()
+    }
+}

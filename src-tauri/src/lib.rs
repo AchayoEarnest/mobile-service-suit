@@ -1,0 +1,31 @@
+use suite_core::{db::{Db, Record}, Engine};
+use tauri::{Manager, State};
+
+#[tauri::command]
+fn history(engine: State<Engine>) -> Result<Vec<Record>, String> {
+    engine.db.lock().map_err(|e| e.to_string())?.history().map_err(|e| e.to_string())
+}
+
+/// Development builds only. Release builds refuse to simulate a device.
+#[tauri::command]
+fn run_mock(engine: State<Engine>) -> Result<i64, String> {
+    if !cfg!(debug_assertions) { return Err("Mock devices are disabled in release builds".into()); }
+    let req = suite_core::Request { serial: "MOCK1234".into(), kind: suite_core::OpKind::ReadInfo,
+        authorization: None, confirmation: None };
+    engine.run(&suite_core::mock::MockAdapter::default(), &req).map_err(|e| format!("{e:?}"))
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .setup(|app| {
+            let dir = app.path().app_data_dir()?;
+            std::fs::create_dir_all(&dir)?;
+            let db = Db::open(&dir.join("history.db").to_string_lossy())?;
+            app.manage(Engine::new(db));
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![history, run_mock])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}
