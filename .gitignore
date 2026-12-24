@@ -1,25 +1,42 @@
-# Logs
-logs
+# Dependencies and build output
+node_modules/
+dist/
+dist-ssr/
+target/
+src-tauri/gen/schemas/
+
+# Secrets and signing keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+*.mobileprovision
+
+# Local data that may identify customers or devices
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+/logs/
+/backups/
+/reports/
 
-node_modules
-dist
-dist-ssr
-*.local
+# Firmware (large, and often not yours to redistribute)
+/firmware/
+*.ipsw
+*.img
+*.tar.md5
 
-# Editor directories and files
+# Editor and OS files
+.DS_Store
+Thumbs.db
 .vscode/*
 !.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-core/target
+.idea/
+*.swp
