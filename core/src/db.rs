@@ -46,10 +46,13 @@ impl Db {
             COUNT(CASE WHEN simulated=1 THEN 1 END) FROM operations", [],
             |r| Ok(Stats { succeeded: r.get(0)?, failed: r.get(1)?, simulated: r.get(2)? }))
     }
-    pub fn history(&self) -> Result<Vec<Record>> {
+    pub fn history(&self) -> Result<Vec<Record>> { self.newest(200) }
+    /// Every record, for reports.
+    pub fn all(&self) -> Result<Vec<Record>> { self.newest(-1) }
+    fn newest(&self, limit: i64) -> Result<Vec<Record>> {
         let mut q = self.0.prepare("SELECT id,serial,model,operation,status,error,simulated,started_at
-            FROM operations ORDER BY id DESC LIMIT 200")?;
-        let rows = q.query_map([], |r| Ok(Record {
+            FROM operations ORDER BY id DESC LIMIT ?1")?;
+        let rows = q.query_map([limit], |r| Ok(Record {
             id: r.get(0)?, serial: r.get(1)?, model: r.get(2)?, operation: r.get(3)?,
             status: r.get(4)?, error: r.get(5)?, simulated: r.get(6)?, started_at: r.get(7)?,
         }))?;

@@ -66,6 +66,11 @@ export default function App() {
     try { localStorage.setItem("theme", theme); } catch { /* not saved */ }
   }, [theme]);
 
+  const [saved, setSaved] = useState("");
+  const save = (format: "csv" | "pdf") => invoke<string>("export_report", { format })
+    .then((path) => { setSaved(`Saved to ${path}`); setError(""); })
+    .catch((e) => { setSaved(""); setError(`Export failed: ${e}`); });
+
   const mock = () => invoke("run_mock").then(load).catch((e) => setError(String(e)));
 
   return (
@@ -98,7 +103,14 @@ export default function App() {
           <h2>Recent activity</h2>
           <HistoryTable rows={rows.slice(0, 5)} />
         </>}
-        {page === "Service history" && <HistoryTable rows={rows} />}
+        {page === "Service history" && <>
+          <p>
+            <button className="action" onClick={() => save("csv")}>Export CSV</button>{" "}
+            <button className="action" onClick={() => save("pdf")}>Export PDF</button>
+          </p>
+          {saved && <p className="empty" role="status">{saved}</p>}
+          <HistoryTable rows={rows} />
+        </>}
         {page === "Devices" && <Devices />}
         {page === "Firmware" && <Firmware />}
         {page === "Diagnostics" && <Diagnostics />}

@@ -28,6 +28,22 @@ async fn check_firmware(path: String, expected: String) -> Result<suite_core::fi
         .await.map_err(|e| e.to_string())?
 }
 
+/// Writes a report into the Downloads folder and returns its path.
+#[tauri::command]
+fn export_report(app: tauri::AppHandle, engine: State<Engine>, format: String) -> Result<String, String> {
+    let rows = engine.db.lock().map_err(|e| e.to_string())?.all().map_err(|e| e.to_string())?;
+    let bytes = match format.as_str() {
+        "csv" => suite_core::export::csv(&rows).into_bytes(),
+        "pdf" => suite_core::export::pdf(&rows),
+        _ => return Err("Unknown format".into()),
+    };
+    let stamp = std::time::UNIX_EPOCH.elapsed().map_err(|e| e.to_string())?.as_millis();
+    let path = app.path().download_dir().map_err(|e| e.to_string())?
+        .join(format!("service-report-{stamp}.{format}"));
+    std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+    Ok(path.display().to_string())
+}
+
 /// Development builds only. Release builds refuse to simulate a device.
 #[tauri::command]
 fn run_mock(engine: State<Engine>) -> Result<i64, String> {
@@ -47,7 +63,7 @@ pub fn run() {
             app.manage(Engine::new(db));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![history, stats, run_mock, scan_devices, diagnose, check_firmware])
+        .invoke_handler(tauri::generate_handler![history, stats, run_mock, scan_devices, diagnose, check_firmware, export_report])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
