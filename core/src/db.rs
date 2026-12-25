@@ -2,7 +2,7 @@ use crate::{mask, Device, Request};
 use rusqlite::{params, Connection, Result};
 use serde::Serialize;
 
-pub struct Db(Connection);
+pub struct Db(pub(crate) Connection);
 
 /// Success and failure counts cover real devices only.
 #[derive(Serialize, Debug, PartialEq)]
@@ -37,6 +37,12 @@ impl Db {
         self.0.execute(
             "UPDATE operations SET status=?2, error=?3, finished_at=CURRENT_TIMESTAMP WHERE id=?1",
             params![id, status, error])?;
+        Ok(())
+    }
+    pub(crate) fn add_reported(&self, masked: &str, model: &str, operation: &str, authorization: &str, ok: bool) -> Result<()> {
+        self.0.execute("INSERT INTO operations(serial,model,operation,authorization,status,simulated,finished_at)
+            VALUES(?1,?2,?5,?3,?4,0,CURRENT_TIMESTAMP)",
+            params![masked, model, authorization, if ok { "succeeded" } else { "failed" }, operation])?;
         Ok(())
     }
     pub fn stats(&self) -> Result<Stats> {

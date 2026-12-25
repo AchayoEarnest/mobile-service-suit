@@ -4,6 +4,8 @@ import { Activity, HardDrive, History, LayoutDashboard, Moon, Smartphone, Sun } 
 import Devices from "./Devices";
 import Diagnostics from "./Diagnostics";
 import Firmware from "./Firmware";
+import Restore from "./Restore";
+import Backup from "./Backup";
 import "./App.css";
 
 type Row = { id: number; serial: string; model: string; operation: string;
@@ -14,6 +16,8 @@ const PAGES = [
   { name: "Dashboard", icon: LayoutDashboard },
   { name: "Devices", icon: Smartphone },
   { name: "Firmware", icon: HardDrive },
+  { name: "iOS restore", icon: Smartphone },
+  { name: "Backup", icon: HardDrive },
   { name: "Diagnostics", icon: Activity },
   { name: "Service history", icon: History },
 ] as const;
@@ -114,6 +118,8 @@ export default function App() {
         {page === "Devices" && <Devices />}
         {page === "Firmware" && <Firmware />}
         {page === "Diagnostics" && <Diagnostics />}
+        {page === "iOS restore" && <Restore />}
+        {page === "Backup" && <Backup />}
       </main>
     </div>
   );

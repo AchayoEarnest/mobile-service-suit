@@ -44,6 +44,59 @@ fn export_report(app: tauri::AppHandle, engine: State<Engine>, format: String) -
     Ok(path.display().to_string())
 }
 
+use suite_core::library::{self, Entry};
+
+#[tauri::command]
+fn list_firmware(engine: State<Engine>) -> Result<Vec<Entry>, String> {
+    engine.db.lock().map_err(|e| e.to_string())?.firmware().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn add_firmware(engine: State<'_, Engine>, entry: Entry, expected: String) -> Result<(), String> {
+    let entry = tauri::async_runtime::spawn_blocking(move || library::prepare(entry, &expected))
+        .await.map_err(|e| e.to_string())??;
+    engine.db.lock().map_err(|e| e.to_string())?.add_firmware(&entry)
+        .map_err(|e| if e.to_string().contains("UNIQUE") { "This file is already in the library.".into() }
+            else { e.to_string() })
+}
+
+#[tauri::command]
+async fn verify_firmware(engine: State<'_, Engine>, id: i64) -> Result<String, String> {
+    let entry = list_firmware(engine)?.into_iter().find(|e| e.id == id).ok_or("Entry not found")?;
+    tauri::async_runtime::spawn_blocking(move || library::integrity(&entry).to_string())
+        .await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn remove_firmware(engine: State<Engine>, id: i64) -> Result<(), String> {
+    engine.db.lock().map_err(|e| e.to_string())?.remove_firmware(id).map_err(|e| e.to_string())
+}
+
+use suite_core::ipsw;
+
+#[tauri::command]
+async fn inspect_ipsw(path: String, product: String) -> Result<ipsw::Ipsw, String> {
+    ipsw::inspect(&path, &product)
+}
+
+#[tauri::command]
+async fn apple_product() -> Option<String> {
+    ipsw::connected_product()
+}
+
+#[tauri::command]
+async fn record_restore(engine: State<'_, Engine>, product: String, authorization: String, succeeded: bool) -> Result<(), String> {
+    ipsw::record(&engine.db, &product, &authorization, succeeded)
+}
+
+#[tauri::command]
+async fn backup_android(app: tauri::AppHandle, authorization: String) -> Result<suite_core::backup::Backup, String> {
+    let root = app.path().document_dir().map_err(|e| e.to_string())?.join("service-backups");
+    tauri::async_runtime::spawn_blocking(move || {
+        suite_core::backup::android(&app.state::<Engine>().db, &root, &authorization)
+    }).await.map_err(|e| e.to_string())?
+}
+
 /// Development builds only. Release builds refuse to simulate a device.
 #[tauri::command]
 fn run_mock(engine: State<Engine>) -> Result<i64, String> {
@@ -63,7 +116,9 @@ pub fn run() {
             app.manage(Engine::new(db));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![history, stats, run_mock, scan_devices, diagnose, check_firmware, export_report])
+        .invoke_handler(tauri::generate_handler![history, stats, run_mock, scan_devices, diagnose, check_firmware, export_report,
+            list_firmware, add_firmware, verify_firmware, remove_firmware,
+            inspect_ipsw, apple_product, record_restore, backup_android])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

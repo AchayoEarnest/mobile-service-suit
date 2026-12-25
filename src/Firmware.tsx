@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import Library from "./Library";
 
 type Check = { file: string; codename: string | null; build: string | null; sha256: string; problems: string[] };
 
@@ -47,6 +48,7 @@ export default function Firmware() {
         <p>{result.file}<br />Device: {result.codename ?? "unknown"}, build: {result.build ?? "unknown"}</p>
         <p className="hash">SHA-256: {result.sha256}</p>
       </>}
+      <Library path={path} expected={expected} />
     </div>
   );
 }

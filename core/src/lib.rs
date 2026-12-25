@@ -1,9 +1,12 @@
 //! Safety engine: identify, validate, confirm, record, execute, verify.
+pub mod backup;
 pub mod db;
 pub mod detect;
 pub mod export;
 pub mod diagnose;
 pub mod firmware;
+pub mod ipsw;
+pub mod library;
 pub mod mock;
 
 use serde::Serialize;
