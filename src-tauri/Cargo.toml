@@ -23,3 +23,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 suite-core = { path = "../core" }
+
+# hashing multi-gigabyte firmware is very slow unoptimised
+[profile.dev.package.sha2]
+opt-level = 3

@@ -2,6 +2,7 @@
 pub mod db;
 pub mod detect;
 pub mod diagnose;
+pub mod firmware;
 pub mod mock;
 
 use serde::Serialize;
