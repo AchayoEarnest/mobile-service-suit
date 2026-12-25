@@ -59,7 +59,7 @@ pub fn parse_apple(json: &str) -> Vec<Detected> {
 }
 
 /// Apps opened from Finder have a short PATH, so check the usual install folders too.
-fn find(tool: &str) -> Option<PathBuf> {
+pub(crate) fn find(tool: &str) -> Option<PathBuf> {
     let file = format!("{tool}{}", std::env::consts::EXE_SUFFIX);
     let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
         .map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
@@ -71,11 +71,21 @@ fn find(tool: &str) -> Option<PathBuf> {
 }
 
 /// Runs a program without a shell and gives up after `secs` seconds.
-fn run(program: PathBuf, args: &[&str], secs: u64) -> Result<String, String> {
+pub(crate) fn run(program: PathBuf, args: &[&str], secs: u64) -> Result<String, String> {
+    capture(program, args, secs, false)
+}
+
+/// `use_stderr` reads stderr instead, which is where `fastboot getvar` answers.
+pub(crate) fn capture(program: PathBuf, args: &[&str], secs: u64, use_stderr: bool) -> Result<String, String> {
+    let pick = |wanted: bool| if wanted { Stdio::piped() } else { Stdio::null() };
     let mut child = Command::new(program).args(args)
-        .stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null())
+        .stdin(Stdio::null()).stdout(pick(!use_stderr)).stderr(pick(use_stderr))
         .spawn().map_err(|e| e.to_string())?;
-    let mut pipe = child.stdout.take().ok_or("no output")?;
+    let mut pipe: Box<dyn Read + Send> = if use_stderr {
+        Box::new(child.stderr.take().ok_or("no output")?)
+    } else {
+        Box::new(child.stdout.take().ok_or("no output")?)
+    };
     let reader = thread::spawn(move || {
         let mut s = String::new();
         pipe.read_to_string(&mut s).map(|_| s)

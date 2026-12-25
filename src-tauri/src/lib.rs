@@ -17,6 +17,11 @@ async fn scan_devices() -> suite_core::detect::Scan {
     suite_core::detect::scan()
 }
 
+#[tauri::command]
+async fn diagnose() -> Vec<suite_core::diagnose::Section> {
+    suite_core::diagnose::report()
+}
+
 /// Development builds only. Release builds refuse to simulate a device.
 #[tauri::command]
 fn run_mock(engine: State<Engine>) -> Result<i64, String> {
@@ -36,7 +41,7 @@ pub fn run() {
             app.manage(Engine::new(db));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![history, stats, run_mock, scan_devices])
+        .invoke_handler(tauri::generate_handler![history, stats, run_mock, scan_devices, diagnose])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Activity, HardDrive, History, LayoutDashboard, Moon, Smartphone, Sun } from "lucide-react";
 import Devices from "./Devices";
+import Diagnostics from "./Diagnostics";
 import "./App.css";
 
 type Row = { id: number; serial: string; model: string; operation: string;
@@ -99,7 +100,7 @@ export default function App() {
         {page === "Service history" && <HistoryTable rows={rows} />}
         {page === "Devices" && <Devices />}
         {page === "Firmware" && <p className="empty">The firmware repository is not built yet. It arrives in Phase 8.</p>}
-        {page === "Diagnostics" && <p className="empty">Diagnostics are not built yet. ADB and Fastboot checks arrive in Phase 5.</p>}
+        {page === "Diagnostics" && <Diagnostics />}
       </main>
     </div>
   );
