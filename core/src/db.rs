@@ -4,6 +4,10 @@ use serde::Serialize;
 
 pub struct Db(Connection);
 
+/// Success and failure counts cover real devices only.
+#[derive(Serialize, Debug, PartialEq)]
+pub struct Stats { pub succeeded: i64, pub failed: i64, pub simulated: i64 }
+
 #[derive(Serialize)]
 pub struct Record {
     pub id: i64, pub serial: String, pub model: String, pub operation: String,
@@ -34,6 +38,13 @@ impl Db {
             "UPDATE operations SET status=?2, error=?3, finished_at=CURRENT_TIMESTAMP WHERE id=?1",
             params![id, status, error])?;
         Ok(())
+    }
+    pub fn stats(&self) -> Result<Stats> {
+        self.0.query_row("SELECT
+            COUNT(CASE WHEN simulated=0 AND status='succeeded' THEN 1 END),
+            COUNT(CASE WHEN simulated=0 AND status='failed' THEN 1 END),
+            COUNT(CASE WHEN simulated=1 THEN 1 END) FROM operations", [],
+            |r| Ok(Stats { succeeded: r.get(0)?, failed: r.get(1)?, simulated: r.get(2)? }))
     }
     pub fn history(&self) -> Result<Vec<Record>> {
         let mut q = self.0.prepare("SELECT id,serial,model,operation,status,error,simulated,started_at

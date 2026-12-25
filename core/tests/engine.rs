@@ -31,3 +31,11 @@ fn unknown_device_is_rejected() {
     req.serial = "REAL1234".into();
     assert!(matches!(engine().run(&MockAdapter::default(), &req), Err(Error::Device(_))));
 }
+
+#[test]
+fn simulated_runs_do_not_count_as_real_results() {
+    let e = engine();
+    e.run(&MockAdapter::default(), &flash(Some("job 7"), Some("1234"))).unwrap();
+    let s = e.db.lock().unwrap().stats().unwrap();
+    assert_eq!((s.succeeded, s.failed, s.simulated), (0, 0, 1));
+}

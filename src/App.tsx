@@ -1,32 +1,105 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { Activity, HardDrive, History, LayoutDashboard, Moon, Smartphone, Sun } from "lucide-react";
 import "./App.css";
 
 type Row = { id: number; serial: string; model: string; operation: string;
-  status: string; simulated: boolean; started_at: string };
+  status: string; error: string | null; simulated: boolean; started_at: string };
+type Stats = { succeeded: number; failed: number; simulated: number };
+
+const PAGES = [
+  { name: "Dashboard", icon: LayoutDashboard },
+  { name: "Devices", icon: Smartphone },
+  { name: "Firmware", icon: HardDrive },
+  { name: "Diagnostics", icon: Activity },
+  { name: "Service history", icon: History },
+] as const;
+type Page = (typeof PAGES)[number]["name"];
+
+function initialTheme() {
+  try {
+    const saved = localStorage.getItem("theme");
+    if (saved === "light" || saved === "dark") return saved;
+  } catch { /* storage unavailable */ }
+  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+const localTime = (utc: string) => new Date(utc.replace(" ", "T") + "Z").toLocaleString();
+
+function HistoryTable({ rows }: { rows: Row[] }) {
+  if (!rows.length) return <p className="empty">No operations recorded yet.</p>;
+  return (
+    <div className="scroll"><table>
+      <thead><tr>{["Time", "Device", "Serial", "Operation", "Result"].map((h) => <th key={h}>{h}</th>)}</tr></thead>
+      <tbody>{rows.map((r) => (
+        <tr key={r.id}>
+          <td>{localTime(r.started_at)}</td>
+          <td>{r.model}{r.simulated && <span className="tag">Simulated</span>}</td>
+          <td>{r.serial}</td><td>{r.operation}</td>
+          <td className={r.status} title={r.error ?? undefined}>{r.status}</td>
+        </tr>
+      ))}</tbody>
+    </table></div>
+  );
+}
 
 export default function App() {
+  const [page, setPage] = useState<Page>("Dashboard");
+  const [theme, setTheme] = useState(initialTheme);
   const [rows, setRows] = useState<Row[]>([]);
+  const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState("");
-  const load = () => invoke<Row[]>("history").then(setRows).catch((e) => setError(String(e)));
-  useEffect(() => { load(); }, []);
-  const test = () => invoke("run_mock").then(load).catch((e) => setError(String(e)));
+
+  const load = useCallback(async () => {
+    try {
+      setRows(await invoke<Row[]>("history"));
+      setStats(await invoke<Stats>("stats"));
+      setError("");
+    } catch (e) { setError(`Could not read service history: ${e}`); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem("theme", theme); } catch { /* not saved */ }
+  }, [theme]);
+
+  const mock = () => invoke("run_mock").then(load).catch((e) => setError(String(e)));
 
   return (
-    <main>
-      <h1>Service history</h1>
-      {import.meta.env.DEV && <button onClick={test}>Run a mock operation</button>}
-      {error && <p role="alert">{error}</p>}
-      {rows.length === 0 ? <p>No operations yet.</p> : (
-        <table><tbody>
-          {rows.map((r) => (
-            <tr key={r.id}>
-              <td>{r.started_at} UTC</td><td>{r.model}{r.simulated && " (simulated)"}</td>
-              <td>{r.serial}</td><td>{r.operation}</td><td>{r.status}</td>
-            </tr>
-          ))}
-        </tbody></table>
-      )}
-    </main>
+    <div className="app">
+      <nav>
+        <strong>Service Suite</strong>
+        {PAGES.map(({ name, icon: Icon }) => (
+          <button key={name} aria-current={page === name ? "page" : undefined} onClick={() => setPage(name)}>
+            <Icon size={18} />{name}
+          </button>
+        ))}
+        <button className="theme" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+          {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+          {theme === "dark" ? "Light theme" : "Dark theme"}
+        </button>
+      </nav>
+      <main>
+        <header>
+          <h1>{page}</h1>
+          {import.meta.env.DEV && <button className="action" onClick={mock}>Run a mock operation</button>}
+        </header>
+        {error && <p role="alert">{error}</p>}
+        {page === "Dashboard" && <>
+          <dl className="stats">
+            {([["Successful operations", stats?.succeeded], ["Failed operations", stats?.failed],
+              ["Simulated runs", stats?.simulated]] as const).map(([label, n]) => (
+              <div key={label}><dt>{label}</dt><dd>{n ?? "–"}</dd></div>
+            ))}
+          </dl>
+          <h2>Recent activity</h2>
+          <HistoryTable rows={rows.slice(0, 5)} />
+        </>}
+        {page === "Service history" && <HistoryTable rows={rows} />}
+        {page === "Devices" && <p className="empty">Device detection is not built yet. It arrives in Phase 4.</p>}
+        {page === "Firmware" && <p className="empty">The firmware repository is not built yet. It arrives in Phase 8.</p>}
+        {page === "Diagnostics" && <p className="empty">Diagnostics are not built yet. ADB and Fastboot checks arrive in Phase 5.</p>}
+      </main>
+    </div>
   );
 }
