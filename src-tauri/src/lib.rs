@@ -11,6 +11,12 @@ fn stats(engine: State<Engine>) -> Result<Stats, String> {
     engine.db.lock().map_err(|e| e.to_string())?.stats().map_err(|e| e.to_string())
 }
 
+// async keeps the window responsive while the tools run
+#[tauri::command]
+async fn scan_devices() -> suite_core::detect::Scan {
+    suite_core::detect::scan()
+}
+
 /// Development builds only. Release builds refuse to simulate a device.
 #[tauri::command]
 fn run_mock(engine: State<Engine>) -> Result<i64, String> {
@@ -30,7 +36,7 @@ pub fn run() {
             app.manage(Engine::new(db));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![history, stats, run_mock])
+        .invoke_handler(tauri::generate_handler![history, stats, run_mock, scan_devices])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
