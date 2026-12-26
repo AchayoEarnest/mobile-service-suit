@@ -97,6 +97,13 @@ async fn backup_android(app: tauri::AppHandle, authorization: String) -> Result<
     }).await.map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+async fn sideload_ota(app: tauri::AppHandle, path: String, expected: String, authorization: String, confirmation: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        suite_core::sideload::install(&app.state::<Engine>(), &path, &expected, &authorization, &confirmation)
+    }).await.map_err(|e| e.to_string())?
+}
+
 /// Development builds only. Release builds refuse to simulate a device.
 #[tauri::command]
 fn run_mock(engine: State<Engine>) -> Result<i64, String> {
@@ -118,7 +125,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![history, stats, run_mock, scan_devices, diagnose, check_firmware, export_report,
             list_firmware, add_firmware, verify_firmware, remove_firmware,
-            inspect_ipsw, apple_product, record_restore, backup_android])
+            inspect_ipsw, apple_product, record_restore, backup_android, sideload_ota])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

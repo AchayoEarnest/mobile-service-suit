@@ -6,6 +6,7 @@ import Diagnostics from "./Diagnostics";
 import Firmware from "./Firmware";
 import Restore from "./Restore";
 import Backup from "./Backup";
+import Sideload from "./Sideload";
 import "./App.css";
 
 type Row = { id: number; serial: string; model: string; operation: string;
@@ -18,6 +19,7 @@ const PAGES = [
   { name: "Firmware", icon: HardDrive },
   { name: "iOS restore", icon: Smartphone },
   { name: "Backup", icon: HardDrive },
+  { name: "OTA sideload", icon: Smartphone },
   { name: "Diagnostics", icon: Activity },
   { name: "Service history", icon: History },
 ] as const;
@@ -120,6 +122,7 @@ export default function App() {
         {page === "Diagnostics" && <Diagnostics />}
         {page === "iOS restore" && <Restore />}
         {page === "Backup" && <Backup />}
+        {page === "OTA sideload" && <Sideload />}
       </main>
     </div>
   );

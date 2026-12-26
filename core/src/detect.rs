@@ -148,3 +148,13 @@ pub fn scan() -> Scan {
     }
     scan
 }
+
+/// Reads one file from a zip. macOS and Linux have unzip; Windows ships tar.
+pub(crate) fn zip_member(file: &str, member: &str) -> Result<String, String> {
+    let (tool, flag): (PathBuf, &str) = if cfg!(windows) {
+        (PathBuf::from(r"C:\Windows\System32\tar.exe"), "-xOf")
+    } else {
+        ("/usr/bin/unzip".into(), "-p")
+    };
+    run(tool, &[flag, file, member], 60).map_err(|e| format!("Could not read {member}: {e}"))
+}

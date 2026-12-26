@@ -11,8 +11,9 @@ A row is "Verified" only when it was tried on a real device. Unit tests with sam
 | Pixel factory image compatibility check | none | | Untested | |
 | IPSW check and Finder restore record | none | | Untested | |
 | Android file backup | none | | Untested | |
+| OTA sideload (locked by default) | none | | Untested | |
 | Any feature on a Windows computer | none | | Untested | |
 
-Not built: flashing, OTA sideload, in-app iOS restore, signing-status check, restoring a backup to a device.
+Not built: flashing, in-app iOS restore, signing-status check, restoring a backup to a device.
 
 When recording a result, note the device model, OS version and app commit. Never record serial numbers or IMEIs.

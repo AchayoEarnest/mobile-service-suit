@@ -33,7 +33,11 @@ impl Db {
         Ok(self.0.last_insert_rowid())
     }
     pub(crate) fn finish(&self, id: i64, error: Option<&String>) -> Result<()> {
-        let status = if error.is_some() { "failed" } else { "succeeded" };
+        let status = match error {
+            None => "succeeded",
+            Some(e) if e.starts_with("Unconfirmed") => "unconfirmed",
+            Some(_) => "failed",
+        };
         self.0.execute(
             "UPDATE operations SET status=?2, error=?3, finished_at=CURRENT_TIMESTAMP WHERE id=?1",
             params![id, status, error])?;

@@ -8,6 +8,7 @@ pub mod firmware;
 pub mod ipsw;
 pub mod library;
 pub mod mock;
+pub mod sideload;
 
 use serde::Serialize;
 use std::{collections::HashSet, sync::Mutex};
