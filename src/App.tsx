@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { Activity, HardDrive, History, LayoutDashboard, Moon, Smartphone, Sun } from "lucide-react";
+import { Activity, Download, HardDrive, RotateCcw, Upload, History, LayoutDashboard, Moon, Smartphone, Sun } from "lucide-react";
 import Devices from "./Devices";
 import Diagnostics from "./Diagnostics";
 import Firmware from "./Firmware";
@@ -14,14 +14,14 @@ type Row = { id: number; serial: string; model: string; operation: string;
 type Stats = { succeeded: number; failed: number; simulated: number };
 
 const PAGES = [
-  { name: "Dashboard", icon: LayoutDashboard },
-  { name: "Devices", icon: Smartphone },
-  { name: "Firmware", icon: HardDrive },
-  { name: "iOS restore", icon: Smartphone },
-  { name: "Backup", icon: HardDrive },
-  { name: "OTA sideload", icon: Smartphone },
-  { name: "Diagnostics", icon: Activity },
-  { name: "Service history", icon: History },
+  { name: "Dashboard", icon: LayoutDashboard, about: "Your workshop at a glance" },
+  { name: "Devices", icon: Smartphone, about: "Phones and tablets connected by USB" },
+  { name: "Firmware", icon: HardDrive, about: "Check and organise firmware files" },
+  { name: "iOS restore", icon: RotateCcw, about: "Check an IPSW and record the restore" },
+  { name: "Backup", icon: Download, about: "Copy shared Android files to this computer" },
+  { name: "OTA sideload", icon: Upload, about: "Send an official update from recovery" },
+  { name: "Diagnostics", icon: Activity, about: "Read-only Android checks" },
+  { name: "Service history", icon: History, about: "Records and reports" },
 ] as const;
 type Page = (typeof PAGES)[number]["name"];
 
@@ -45,7 +45,7 @@ function HistoryTable({ rows }: { rows: Row[] }) {
           <td>{localTime(r.started_at)}</td>
           <td>{r.model}{r.simulated && <span className="tag">Simulated</span>}</td>
           <td>{r.serial}</td><td>{r.operation}</td>
-          <td className={r.status} title={r.error ?? undefined}>{r.status}</td>
+          <td title={r.error ?? undefined}><span className={`pill ${r.status}`}>{r.status}</span></td>
         </tr>
       ))}</tbody>
     </table></div>
@@ -58,6 +58,13 @@ export default function App() {
   const [rows, setRows] = useState<Row[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState("");
+  const [connected, setConnected] = useState<number>();
+  useEffect(() => {
+    if (page !== "Dashboard") return;
+    setConnected(undefined);
+    invoke<{ devices: unknown[] }>("scan_devices")
+      .then((s) => setConnected(s.devices.length)).catch(() => setConnected(undefined));
+  }, [page]);
 
   const load = useCallback(async () => {
     try {
@@ -95,13 +102,13 @@ export default function App() {
       </nav>
       <main>
         <header>
-          <h1>{page}</h1>
-          {import.meta.env.DEV && <button className="action" onClick={mock}>Run a mock operation</button>}
+          <div><h1>{page}</h1><p>{PAGES.find((p) => p.name === page)?.about}</p></div>
+          {import.meta.env.DEV && page === "Dashboard" && <button className="action" onClick={mock}>Run a mock operation</button>}
         </header>
         {error && <p role="alert">{error}</p>}
         {page === "Dashboard" && <>
           <dl className="stats">
-            {([["Successful operations", stats?.succeeded], ["Failed operations", stats?.failed],
+            {([["Connected devices", connected], ["Successful operations", stats?.succeeded], ["Failed operations", stats?.failed],
               ["Simulated runs", stats?.simulated]] as const).map(([label, n]) => (
               <div key={label}><dt>{label}</dt><dd>{n ?? "–"}</dd></div>
             ))}
