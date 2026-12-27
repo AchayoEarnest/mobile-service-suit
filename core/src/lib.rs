@@ -10,6 +10,7 @@ pub mod ipsw;
 pub mod library;
 pub mod mock;
 pub mod sideload;
+pub mod signing;
 
 use serde::Serialize;
 use std::{collections::HashSet, sync::Mutex};

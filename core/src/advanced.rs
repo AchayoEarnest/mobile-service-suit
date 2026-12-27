@@ -87,8 +87,8 @@ pub fn flash_pixel(engine: &Engine, path: &str, sha: &str, authorization: &str, 
     submit(engine, job, OpKind::Flash, authorization, confirmation)
 }
 
-/// Updates an iPhone with idevicerestore. Never passes the erase option.
-pub fn update_ios(engine: &Engine, path: &str, product: &str, authorization: &str, confirmation: &str) -> Result<String, String> {
+/// Restores an iPhone with idevicerestore. Erases only when `erase` is true.
+pub fn update_ios(engine: &Engine, path: &str, product: &str, erase: bool, authorization: &str, confirmation: &str) -> Result<String, String> {
     unlocked()?;
     let tool = find("idevicerestore").ok_or("idevicerestore is not installed. Use Finder instead.")?;
     if !ipsw::inspect(path, product)?.compatible { return Err("Blocked: the IPSW does not list this model.".into()); }
@@ -96,9 +96,11 @@ pub fn update_ios(engine: &Engine, path: &str, product: &str, authorization: &st
         .filter(|d| ["Normal", "Recovery", "DFU"].contains(&d.mode.as_str())).collect();
     let [device] = apple.as_slice() else { return Err("Connect exactly one Apple device.".into()) };
     let check = || Ok(());
-    let work = || run(tool.clone(), &[path.trim()], 3600).map(|_| ());
+    let mut args = if erase { vec!["-e"] } else { Vec::new() };
+    args.push(path.trim());
+    let work = || run(tool.clone(), &args, 3600).map(|_| ());
     let job = Job { device: (device.serial.clone(), product.trim().into()), check: &check, work: &work };
-    submit(engine, job, OpKind::Flash, authorization, confirmation)
+    submit(engine, job, if erase { OpKind::FactoryReset } else { OpKind::Flash }, authorization, confirmation)
 }
 
 /// Copies a backup into a new folder on the phone, so nothing is overwritten.

@@ -46,6 +46,9 @@ export default function Restore() {
       {result && <>
         <h2>{result.compatible ? "Model is listed" : "Blocked: model is not listed"}</h2>
         <p>Version {result.version}, build {result.build}. Supports: {result.products.join("; ")}</p>
+        <button disabled={busy} onClick={() => act(async () => {
+          setMessage(await invoke<string>("signing_status", { product, build: result.build }));
+        })}>Check signing status online</button>
       </>}
       {result?.compatible && <>
         <h2>Restore with Apple’s tool</h2>

@@ -111,11 +111,17 @@ async fn advanced(app: tauri::AppHandle, action: String, path: String, extra: St
         let e = app.state::<Engine>();
         match action.as_str() {
             "flash_pixel" => a::flash_pixel(&e, &path, &extra, &authorization, &confirmation),
-            "update_ios" => a::update_ios(&e, &path, &extra, &authorization, &confirmation),
+            "update_ios" => a::update_ios(&e, &path, &extra, false, &authorization, &confirmation),
+            "erase_ios" => a::update_ios(&e, &path, &extra, true, &authorization, &confirmation),
             "restore_backup" => a::restore_backup(&e, &path, &authorization, &confirmation),
             _ => Err("Unknown action".into()),
         }
     }).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn signing_status(product: String, build: String) -> Result<String, String> {
+    suite_core::signing::status(&product, &build)
 }
 
 /// Development builds only. Release builds refuse to simulate a device.
@@ -139,7 +145,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![history, stats, run_mock, scan_devices, diagnose, check_firmware, export_report,
             list_firmware, add_firmware, verify_firmware, remove_firmware,
-            inspect_ipsw, apple_product, record_restore, backup_android, sideload_ota, advanced])
+            inspect_ipsw, apple_product, record_restore, backup_android, sideload_ota, advanced, signing_status])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

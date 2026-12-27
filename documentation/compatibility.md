@@ -16,6 +16,6 @@ A row is "Verified" only when it was tried on a real device. Unit tests with sam
 | Pixel flash, iPhone update (locked), backup restore | none | | Untested | |
 | Any feature on a Windows computer | none | | Untested | |
 
-Not built: flashing other brands, erase restores, signing-status check.
+Not built: in-app flashing for Samsung, Xiaomi, Transsion and other brands (guides only).
 
 When recording a result, note the device model, OS version and app commit. Never record serial numbers or IMEIs.
