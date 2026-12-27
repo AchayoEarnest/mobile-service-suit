@@ -13,8 +13,9 @@ A row is "Verified" only when it was tried on a real device. Unit tests with sam
 | Android file backup | none | | Untested | |
 | OTA sideload (locked by default) | none | | Untested | |
 | Apple detection on Windows | none | | Untested | |
+| Pixel flash, iPhone update (locked), backup restore | none | | Untested | |
 | Any feature on a Windows computer | none | | Untested | |
 
-Not built: flashing, in-app iOS restore, signing-status check, restoring a backup to a device.
+Not built: flashing other brands, erase restores, signing-status check.
 
 When recording a result, note the device model, OS version and app commit. Never record serial numbers or IMEIs.

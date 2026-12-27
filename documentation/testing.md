@@ -28,6 +28,10 @@ It is locked. To unlock for one development session:
 2. Then send a matching official OTA and confirm the version on the phone.
 3. History should show “unconfirmed” until you check the phone.
 
+## Advanced page (spare devices only)
+
+Unlock as for sideload. Try each refusal first (wrong hash, wrong model, locked bootloader), then the action.
+
 ## Do not test on a phone you rely on
 
 Restores erase the device. Flashing is not built.

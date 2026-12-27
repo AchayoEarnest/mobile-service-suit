@@ -104,6 +104,20 @@ async fn sideload_ota(app: tauri::AppHandle, path: String, expected: String, aut
     }).await.map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+async fn advanced(app: tauri::AppHandle, action: String, path: String, extra: String, authorization: String, confirmation: String) -> Result<String, String> {
+    use suite_core::advanced as a;
+    tauri::async_runtime::spawn_blocking(move || {
+        let e = app.state::<Engine>();
+        match action.as_str() {
+            "flash_pixel" => a::flash_pixel(&e, &path, &extra, &authorization, &confirmation),
+            "update_ios" => a::update_ios(&e, &path, &extra, &authorization, &confirmation),
+            "restore_backup" => a::restore_backup(&e, &path, &authorization, &confirmation),
+            _ => Err("Unknown action".into()),
+        }
+    }).await.map_err(|e| e.to_string())?
+}
+
 /// Development builds only. Release builds refuse to simulate a device.
 #[tauri::command]
 fn run_mock(engine: State<Engine>) -> Result<i64, String> {
@@ -125,7 +139,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![history, stats, run_mock, scan_devices, diagnose, check_firmware, export_report,
             list_firmware, add_firmware, verify_firmware, remove_firmware,
-            inspect_ipsw, apple_product, record_restore, backup_android, sideload_ota])
+            inspect_ipsw, apple_product, record_restore, backup_android, sideload_ota, advanced])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

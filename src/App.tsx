@@ -8,6 +8,7 @@ import Restore from "./Restore";
 import Backup from "./Backup";
 import Sideload from "./Sideload";
 import Guide from "./Guide";
+import Advanced from "./Advanced";
 import "./App.css";
 
 type Row = { id: number; serial: string; model: string; operation: string;
@@ -21,6 +22,7 @@ const PAGES = [
   { name: "iOS restore", icon: RotateCcw, about: "Check an IPSW and record the restore" },
   { name: "Backup", icon: Download, about: "Copy shared Android files to this computer" },
   { name: "OTA sideload", icon: Upload, about: "Send an official update from recovery" },
+  { name: "Advanced", icon: Upload, about: "Flashing, iPhone update and backup restore" },
   { name: "Diagnostics", icon: Activity, about: "Read-only Android checks" },
   { name: "Recovery guide", icon: LifeBuoy, about: "Bootloop and reset steps through official methods" },
   { name: "Service history", icon: History, about: "Records and reports" },
@@ -131,6 +133,7 @@ export default function App() {
         {page === "Diagnostics" && <Diagnostics />}
         {page === "iOS restore" && <Restore />}
         {page === "Backup" && <Backup />}
+        {page === "Advanced" && <Advanced />}
         {page === "Recovery guide" && <Guide />}
         {page === "OTA sideload" && <Sideload />}
       </main>

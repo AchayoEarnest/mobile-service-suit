@@ -1,4 +1,5 @@
 //! Safety engine: identify, validate, confirm, record, execute, verify.
+pub mod advanced;
 pub mod backup;
 pub mod db;
 pub mod detect;
