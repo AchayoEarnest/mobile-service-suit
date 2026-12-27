@@ -51,3 +51,7 @@ input { display: block; width: 100%; margin-top: 6px; padding: 9px 12px; font: i
 p.empty:only-child { text-align: center; padding: 36px; border: 1px dashed var(--line); border-radius: 12px; }
 li { margin-bottom: 6px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.cards section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; line-height: 1.5; }
+.cards h2 { margin: 0; }
+.cards ol { padding-left: 20px; margin-bottom: 0; }

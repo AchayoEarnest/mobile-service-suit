@@ -12,6 +12,7 @@ A row is "Verified" only when it was tried on a real device. Unit tests with sam
 | IPSW check and Finder restore record | none | | Untested | |
 | Android file backup | none | | Untested | |
 | OTA sideload (locked by default) | none | | Untested | |
+| Apple detection on Windows | none | | Untested | |
 | Any feature on a Windows computer | none | | Untested | |
 
 Not built: flashing, in-app iOS restore, signing-status check, restoring a backup to a device.

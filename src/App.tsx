@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { Activity, Download, HardDrive, RotateCcw, Upload, History, LayoutDashboard, Moon, Smartphone, Sun } from "lucide-react";
+import { Activity, Download, HardDrive, LifeBuoy, RotateCcw, Upload, History, LayoutDashboard, Moon, Smartphone, Sun } from "lucide-react";
 import Devices from "./Devices";
 import Diagnostics from "./Diagnostics";
 import Firmware from "./Firmware";
 import Restore from "./Restore";
 import Backup from "./Backup";
 import Sideload from "./Sideload";
+import Guide from "./Guide";
 import "./App.css";
 
 type Row = { id: number; serial: string; model: string; operation: string;
@@ -21,6 +22,7 @@ const PAGES = [
   { name: "Backup", icon: Download, about: "Copy shared Android files to this computer" },
   { name: "OTA sideload", icon: Upload, about: "Send an official update from recovery" },
   { name: "Diagnostics", icon: Activity, about: "Read-only Android checks" },
+  { name: "Recovery guide", icon: LifeBuoy, about: "Bootloop and reset steps through official methods" },
   { name: "Service history", icon: History, about: "Records and reports" },
 ] as const;
 type Page = (typeof PAGES)[number]["name"];
@@ -129,6 +131,7 @@ export default function App() {
         {page === "Diagnostics" && <Diagnostics />}
         {page === "iOS restore" && <Restore />}
         {page === "Backup" && <Backup />}
+        {page === "Recovery guide" && <Guide />}
         {page === "OTA sideload" && <Sideload />}
       </main>
     </div>

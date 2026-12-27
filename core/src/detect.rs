@@ -143,8 +143,14 @@ pub fn scan() -> Scan {
             Ok(out) => scan.devices.extend(parse_apple(&out)),
             Err(e) => scan.notes.push(format!("Apple device check failed: {e}")),
         }
-    } else {
-        scan.notes.push("Apple device detection currently works on macOS only.".into());
+    } else if cfg!(windows) {
+        // A fixed script: no outside text is added to it.
+        let script = "Get-PnpDevice -PresentOnly | Where-Object InstanceId -like 'USB\\VID_05AC*' | Select-Object InstanceId | ConvertTo-Json";
+        match run(r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe".into(),
+            &["-NoProfile", "-NonInteractive", "-Command", script], 20) {
+            Ok(out) => scan.devices.extend(parse_windows_apple(&out)),
+            Err(e) => scan.notes.push(format!("Apple device check failed: {e}")),
+        }
     }
     scan
 }
@@ -157,4 +163,27 @@ pub(crate) fn zip_member(file: &str, member: &str) -> Result<String, String> {
         ("/usr/bin/unzip".into(), "-p")
     };
     run(tool, &[flag, file, member], 60).map_err(|e| format!("Could not read {member}: {e}"))
+}
+
+/// Apple devices from the JSON of Windows `Get-PnpDevice`.
+pub fn parse_windows_apple(json: &str) -> Vec<Detected> {
+    let list = match serde_json::from_str(json) {
+        Ok(Value::Array(a)) => a,
+        Ok(v) => vec![v],
+        Err(_) => return Vec::new(),
+    };
+    list.iter().filter_map(|v| {
+        let id = v["InstanceId"].as_str()?.to_uppercase();
+        let mut parts = id.split('\\');
+        let (bus, hardware, serial) = (parts.next()?, parts.next()?, parts.next()?);
+        // "&MI_" entries are extra interfaces of a device already listed.
+        if bus != "USB" || !hardware.starts_with("VID_05AC&PID_") || hardware.contains("&MI_") { return None; }
+        let (mode, name) = match hardware.rsplit('_').next()? {
+            "1281" => ("Recovery", "Apple device"),
+            "1227" => ("DFU", "Apple device"),
+            "12A8" | "12AB" => ("Normal", "iPhone or iPad"),
+            _ => return None,
+        };
+        Some(Detected { serial: crate::mask(serial), name: name.into(), mode: mode.into(), os: String::new() })
+    }).collect()
 }
