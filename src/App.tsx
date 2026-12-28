@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Activity, Download, HardDrive, LifeBuoy, RotateCcw, Upload, History, LayoutDashboard, Smartphone } from "lucide-react";
 import Devices from "./Devices";
@@ -9,6 +9,7 @@ import Backup from "./Backup";
 import Sideload from "./Sideload";
 import Guide from "./Guide";
 import Advanced from "./Advanced";
+import ErrorBoundary from "./ErrorBoundary";
 import "./App.css";
 
 type Row = { id: number; serial: string; model: string; operation: string;
@@ -31,6 +32,8 @@ type Page = (typeof PAGES)[number]["name"];
 
 const THEMES = { dark: "Matrix green", amber: "Amber CRT", cyan: "Cyber cyan",
   crimson: "Red team", violet: "Synth violet", light: "Paper (light)" };
+
+const GROUPS: Record<string, string> = { Devices: "Workbench", "OTA sideload": "Writes to device", Diagnostics: "Support" };
 
 function initialTheme(): string {
   try {
@@ -98,9 +101,12 @@ export default function App() {
       <nav>
         <strong>Service Suite</strong>
         {PAGES.map(({ name, icon: Icon }) => (
-          <button key={name} aria-current={page === name ? "page" : undefined} onClick={() => setPage(name)}>
+          <Fragment key={name}>
+          {GROUPS[name] && <span className="group">{GROUPS[name]}</span>}
+          <button aria-current={page === name ? "page" : undefined} onClick={() => setPage(name)}>
             <Icon size={18} />{name}
           </button>
+          </Fragment>
         ))}
         <label className="themes">Theme
           <select value={theme} onChange={(e) => setTheme(e.target.value)}>
@@ -113,6 +119,7 @@ export default function App() {
           <div><h1>{page}</h1><p>{PAGES.find((p) => p.name === page)?.about}</p></div>
           {import.meta.env.DEV && page === "Dashboard" && <button className="action" onClick={mock}>Run a mock operation</button>}
         </header>
+        <ErrorBoundary key={page}>
         {error && <p role="alert">{error}</p>}
         {page === "Dashboard" && <>
           <dl className="stats">
@@ -140,6 +147,7 @@ export default function App() {
         {page === "Advanced" && <Advanced />}
         {page === "Recovery guide" && <Guide />}
         {page === "OTA sideload" && <Sideload />}
+        </ErrorBoundary>
       </main>
     </div>
   );

@@ -91,3 +91,9 @@ th, td { padding: 9px 10px; }
 select { display: block; width: 100%; margin-top: 6px; padding: 6px; font: inherit; color: var(--ink);
   background: var(--panel); border: 1px solid var(--line); border-radius: 3px; }
 select:focus-visible { outline: 2px solid var(--accent); }
+.group { padding: 14px 10px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+.device .pill { float: right; }
+.device h2 { margin: 0 0 14px; }
+.device dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; }
+.device dd { margin: 0; font-size: inherit; color: var(--ink); text-shadow: none !important; }
+.device p.empty:only-child, .device p.empty { border: 0; padding: 0; text-align: left; margin: 14px 0 0; }
