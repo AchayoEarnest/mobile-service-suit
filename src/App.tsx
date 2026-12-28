@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { Activity, Download, HardDrive, LifeBuoy, RotateCcw, Upload, History, LayoutDashboard, Moon, Smartphone, Sun } from "lucide-react";
+import { Activity, Download, HardDrive, LifeBuoy, RotateCcw, Upload, History, LayoutDashboard, Smartphone } from "lucide-react";
 import Devices from "./Devices";
 import Diagnostics from "./Diagnostics";
 import Firmware from "./Firmware";
@@ -29,10 +29,13 @@ const PAGES = [
 ] as const;
 type Page = (typeof PAGES)[number]["name"];
 
-function initialTheme() {
+const THEMES = { dark: "Matrix green", amber: "Amber CRT", cyan: "Cyber cyan",
+  crimson: "Red team", violet: "Synth violet", light: "Paper (light)" };
+
+function initialTheme(): string {
   try {
     const saved = localStorage.getItem("theme");
-    if (saved === "light" || saved === "dark") return saved;
+    if (saved && Object.prototype.hasOwnProperty.call(THEMES, saved)) return saved;
   } catch { /* storage unavailable */ }
   return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
@@ -99,10 +102,11 @@ export default function App() {
             <Icon size={18} />{name}
           </button>
         ))}
-        <button className="theme" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-          {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
-          {theme === "dark" ? "Light theme" : "Dark theme"}
-        </button>
+        <label className="themes">Theme
+          <select value={theme} onChange={(e) => setTheme(e.target.value)}>
+            {Object.entries(THEMES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
       </nav>
       <main>
         <header>

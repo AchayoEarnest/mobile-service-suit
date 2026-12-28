@@ -70,6 +70,24 @@ h1::before { content: "// "; color: var(--accent); }
 h2 { color: var(--accent); }
 .stats div { border-top: 2px solid var(--accent); }
 dd { color: var(--accent); }
-:root[data-theme="dark"] h1, :root[data-theme="dark"] dd, :root[data-theme="dark"] nav strong { text-shadow: 0 0 10px #2bff8866; }
-:root[data-theme="dark"] .action:hover:enabled { box-shadow: 0 0 14px #2bff8880; }
 th, td { padding: 9px 10px; }
+:root[data-theme="amber"] { --bg: #0b0803; --panel: #151006; --rail: #100c04; --ink: #ffe9bf; --muted: #b3976a;
+  --line: #3a2c0e; --accent: #ffb000; --on-accent: #1a1100; --soft: #2b1f05; --ok: #4ade80; --ok-soft: #0f2a19;
+  --bad: #ff7a7a; --bad-soft: #2a1010; --grid: #ffb0000a; color-scheme: dark; }
+:root[data-theme="cyan"] { --bg: #030a0f; --panel: #08141c; --rail: #050f16; --ink: #d3f3ff; --muted: #7ba3b8;
+  --line: #123347; --accent: #22d3ff; --on-accent: #02141b; --soft: #07283a; --ok: #4ade80; --ok-soft: #0f2a19;
+  --bad: #ff7a7a; --bad-soft: #2a1010; --grid: #22d3ff0a; color-scheme: dark; }
+:root[data-theme="crimson"] { --bg: #0c0405; --panel: #17090b; --rail: #110607; --ink: #ffe1e3; --muted: #bd8a8e;
+  --line: #3d151a; --accent: #ff4d5e; --on-accent: #1d0306; --soft: #330c11; --ok: #4ade80; --ok-soft: #0f2a19;
+  --bad: #ff7a7a; --bad-soft: #2a1010; --grid: #ff4d5e0a; color-scheme: dark; }
+:root[data-theme="violet"] { --bg: #08050f; --panel: #110c1c; --rail: #0c0815; --ink: #ebe2ff; --muted: #9d8fc0;
+  --line: #2a1f48; --accent: #b07cff; --on-accent: #11042b; --soft: #22163d; --ok: #4ade80; --ok-soft: #0f2a19;
+  --bad: #ff7a7a; --bad-soft: #2a1010; --grid: #b07cff0a; color-scheme: dark; }
+/* glow on every dark theme */
+:root:not([data-theme="light"]) h1, :root:not([data-theme="light"]) dd,
+:root:not([data-theme="light"]) nav strong { text-shadow: 0 0 10px var(--line), 0 0 6px var(--soft); }
+:root:not([data-theme="light"]) .action:hover:enabled { box-shadow: 0 0 14px var(--accent); }
+.themes { margin-top: auto; padding: 10px; color: var(--muted); }
+select { display: block; width: 100%; margin-top: 6px; padding: 6px; font: inherit; color: var(--ink);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 3px; }
+select:focus-visible { outline: 2px solid var(--accent); }
