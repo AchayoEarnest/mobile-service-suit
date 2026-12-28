@@ -124,6 +124,21 @@ async fn signing_status(product: String, build: String) -> Result<String, String
     suite_core::signing::status(&product, &build)
 }
 
+#[tauri::command]
+fn list_jobs(engine: State<Engine>) -> Result<Vec<suite_core::jobs::Job>, String> {
+    engine.db.lock().map_err(|e| e.to_string())?.jobs().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn add_job(engine: State<Engine>, customer: String, phone: String, device: String, fault: String) -> Result<i64, String> {
+    engine.db.lock().map_err(|e| e.to_string())?.add_job(&customer, &phone, &device, &fault)
+}
+
+#[tauri::command]
+fn update_job(engine: State<Engine>, id: i64, status: String, notes: String) -> Result<(), String> {
+    engine.db.lock().map_err(|e| e.to_string())?.update_job(id, &status, &notes)
+}
+
 /// Development builds only. Release builds refuse to simulate a device.
 #[tauri::command]
 fn run_mock(engine: State<Engine>) -> Result<i64, String> {
@@ -145,7 +160,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![history, stats, run_mock, scan_devices, diagnose, check_firmware, export_report,
             list_firmware, add_firmware, verify_firmware, remove_firmware,
-            inspect_ipsw, apple_product, record_restore, backup_android, sideload_ota, advanced, signing_status])
+            inspect_ipsw, apple_product, record_restore, backup_android, sideload_ota, advanced, signing_status, list_jobs, add_job, update_job])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

@@ -7,6 +7,7 @@ pub mod export;
 pub mod diagnose;
 pub mod firmware;
 pub mod ipsw;
+pub mod jobs;
 pub mod library;
 pub mod mock;
 pub mod sideload;

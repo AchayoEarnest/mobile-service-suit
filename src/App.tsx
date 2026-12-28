@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { Activity, Download, HardDrive, LifeBuoy, RotateCcw, Upload, History, LayoutDashboard, Smartphone } from "lucide-react";
+import { ClipboardList, Activity, Download, HardDrive, LifeBuoy, RotateCcw, Upload, History, LayoutDashboard, Smartphone } from "lucide-react";
 import Devices from "./Devices";
 import Diagnostics from "./Diagnostics";
 import Firmware from "./Firmware";
@@ -10,6 +10,7 @@ import Sideload from "./Sideload";
 import Guide from "./Guide";
 import Advanced from "./Advanced";
 import ErrorBoundary from "./ErrorBoundary";
+import Jobs from "./Jobs";
 import "./App.css";
 
 type Row = { id: number; serial: string; model: string; operation: string;
@@ -18,6 +19,7 @@ type Stats = { succeeded: number; failed: number; simulated: number };
 
 const PAGES = [
   { name: "Dashboard", icon: LayoutDashboard, about: "Your workshop at a glance" },
+  { name: "Jobs", icon: ClipboardList, about: "Repairs from intake to collection" },
   { name: "Devices", icon: Smartphone, about: "Phones and tablets connected by USB" },
   { name: "Firmware", icon: HardDrive, about: "Check and organise firmware files" },
   { name: "iOS restore", icon: RotateCcw, about: "Check an IPSW and record the restore" },
@@ -33,7 +35,7 @@ type Page = (typeof PAGES)[number]["name"];
 const THEMES = { dark: "Matrix green", amber: "Amber CRT", cyan: "Cyber cyan",
   crimson: "Red team", violet: "Synth violet", light: "Paper (light)" };
 
-const GROUPS: Record<string, string> = { Devices: "Workbench", "OTA sideload": "Writes to device", Diagnostics: "Support" };
+const GROUPS: Record<string, string> = { Jobs: "Workbench", "OTA sideload": "Writes to device", Diagnostics: "Support" };
 
 function initialTheme(): string {
   try {
@@ -140,6 +142,7 @@ export default function App() {
           <HistoryTable rows={rows} />
         </>}
         {page === "Devices" && <Devices />}
+        {page === "Jobs" && <Jobs />}
         {page === "Firmware" && <Firmware />}
         {page === "Diagnostics" && <Diagnostics />}
         {page === "iOS restore" && <Restore />}
