@@ -10,6 +10,9 @@ function Card({ job, onError }: { job: Job; onError: (e: string) => void }) {
   const [status, setStatus] = useState(job.status);
   const [notes, setNotes] = useState(job.notes);
   const [saved, setSaved] = useState(true);
+  const [file, setFile] = useState("");
+  const receipt = () => invoke<string>("job_receipt", { id: job.id })
+    .then((path) => { setFile(path); onError(""); }).catch((e) => onError(String(e)));
   const save = () => invoke("update_job", { id: job.id, status, notes })
     .then(() => { setSaved(true); onError(""); }).catch((e) => onError(String(e)));
 
@@ -24,7 +27,9 @@ function Card({ job, onError }: { job: Job; onError: (e: string) => void }) {
       </label>
       <label>Notes<input value={notes} onChange={(e) => { setNotes(e.target.value); setSaved(false); }} /></label>
       {job.work.map((w, i) => <p key={i} className="empty">{w}</p>)}
-      <button disabled={saved} onClick={save}>{saved ? "Saved" : "Save"}</button>
+      <button disabled={saved} onClick={save}>{saved ? "Saved" : "Save"}</button>{" "}
+      <button disabled={!saved} onClick={receipt}>Receipt PDF</button>
+      {file && <p className="hash" role="status">Saved to {file}</p>}
     </section>
   );
 }

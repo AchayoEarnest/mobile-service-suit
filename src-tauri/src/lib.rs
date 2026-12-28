@@ -139,6 +139,17 @@ fn update_job(engine: State<Engine>, id: i64, status: String, notes: String) -> 
     engine.db.lock().map_err(|e| e.to_string())?.update_job(id, &status, &notes)
 }
 
+#[tauri::command]
+fn job_receipt(app: tauri::AppHandle, engine: State<Engine>, id: i64) -> Result<String, String> {
+    let jobs = engine.db.lock().map_err(|e| e.to_string())?.jobs().map_err(|e| e.to_string())?;
+    let job = jobs.into_iter().find(|j| j.id == id).ok_or("Job not found")?;
+    let stamp = std::time::UNIX_EPOCH.elapsed().map_err(|e| e.to_string())?.as_millis();
+    let path = app.path().download_dir().map_err(|e| e.to_string())?
+        .join(format!("receipt-{}-{stamp}.pdf", job.reference));
+    std::fs::write(&path, suite_core::export::receipt(&job)).map_err(|e| e.to_string())?;
+    Ok(path.display().to_string())
+}
+
 /// Development builds only. Release builds refuse to simulate a device.
 #[tauri::command]
 fn run_mock(engine: State<Engine>) -> Result<i64, String> {
@@ -160,7 +171,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![history, stats, run_mock, scan_devices, diagnose, check_firmware, export_report,
             list_firmware, add_firmware, verify_firmware, remove_firmware,
-            inspect_ipsw, apple_product, record_restore, backup_android, sideload_ota, advanced, signing_status, list_jobs, add_job, update_job])
+            inspect_ipsw, apple_product, record_restore, backup_android, sideload_ota, advanced, signing_status, list_jobs, add_job, update_job, job_receipt])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

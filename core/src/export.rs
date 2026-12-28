@@ -1,5 +1,5 @@
 //! Service reports. Serials are already masked in the database.
-use crate::db::Record;
+use crate::{db::Record, jobs::Job};
 
 fn cells(r: &Record) -> [String; 7] {
     [format!("{} UTC", r.started_at), r.model.clone(), r.serial.clone(), r.operation.clone(),
@@ -23,11 +23,6 @@ pub fn csv(rows: &[Record]) -> String {
 
 /// Plain landscape A4 text report. Non-ASCII characters are printed as "?".
 pub fn pdf(rows: &[Record]) -> Vec<u8> {
-    let text = |s: &str| s.chars().map(|c| match c {
-        '(' | ')' | '\\' => format!("\\{c}"),
-        ' '..='~' => c.to_string(),
-        _ => "?".into(),
-    }).collect::<String>();
     let mut lines = Vec::new();
     for r in rows {
         let c = cells(r);
@@ -36,6 +31,36 @@ pub fn pdf(rows: &[Record]) -> Vec<u8> {
         if !c[6].is_empty() { lines.push(format!("    Error: {:.110}", c[6])); }
     }
     if lines.is_empty() { lines.push("No operations recorded.".into()); }
+    text_pdf("Service report", &lines)
+}
+
+/// Splits long or multi-line text so nothing runs off the page.
+fn wrap(label: &str, value: &str) -> Vec<String> {
+    let chars: Vec<char> = format!("{label}: {value}").replace(['\r', '\n'], " ").chars().collect();
+    chars.chunks(100).map(|c| c.iter().collect()).collect()
+}
+
+/// A receipt the customer can be given.
+pub fn receipt(job: &Job) -> Vec<u8> {
+    let mut lines = Vec::new();
+    for (label, value) in [("Received (UTC)", &job.created_at), ("Customer", &job.customer), ("Phone", &job.phone),
+        ("Device", &job.device), ("Fault reported", &job.fault), ("Status", &job.status), ("Notes", &job.notes)] {
+        lines.extend(wrap(label, value));
+    }
+    for work in &job.work {
+        lines.extend(wrap("Work recorded", work));
+    }
+    lines.extend(["", "", "Customer signature: ______________________", "",
+        "Technician signature: ____________________"].map(String::from));
+    text_pdf(&format!("Repair receipt {}", job.reference), &lines)
+}
+
+fn text_pdf(title: &str, lines: &[String]) -> Vec<u8> {
+    let text = |s: &str| s.chars().map(|c| match c {
+        '(' | ')' | '\\' => format!("\\{c}"),
+        ' '..='~' => c.to_string(),
+        _ => "?".into(),
+    }).collect::<String>();
     let pages: Vec<_> = lines.chunks(45).collect();
 
     // Objects: 1 catalog, 2 page tree, 3 font, then a page and its content for each page.
@@ -46,8 +71,8 @@ pub fn pdf(rows: &[Record]) -> Vec<u8> {
         "<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>".to_string(),
     ];
     for (i, page) in pages.iter().enumerate() {
-        let mut body = format!("BT /F1 9 Tf 11 TL 36 560 Td (Service report, page {} of {}) Tj T* T*",
-            i + 1, pages.len());
+        let mut body = format!("BT /F1 9 Tf 11 TL 36 560 Td ({}, page {} of {}) Tj T* T*",
+            text(title), i + 1, pages.len());
         for line in page.iter() { body += &format!(" ({}) Tj T*", text(line)); }
         body += " ET";
         objects.push(format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] \
