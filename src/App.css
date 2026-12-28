@@ -1,7 +1,7 @@
 :root { --bg: #f1f5f1; --panel: #fff; --rail: #e8efe9; --ink: #0f1f15; --muted: #526358; --line: #c9d8cd;
   --accent: #0a7a3b; --on-accent: #fff; --soft: #d9efe0; --ok: #0a7a3b; --ok-soft: #d9efe0;
   --bad: #b42318; --bad-soft: #fdeceb; --grid: #0a7a3b0d; color-scheme: light;
-  font-family: ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+  font-family: Menlo, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
 :root[data-theme="dark"] { --bg: #050a07; --panel: #0a130e; --rail: #070e0a; --ink: #d4f5de; --muted: #7fa68c;
   --line: #17351f; --accent: #2bff88; --on-accent: #03140a; --soft: #0d2a18; --ok: #2bff88; --ok-soft: #0d2a18;
   --bad: #ff6b6b; --bad-soft: #2a1010; --grid: #2bff880a; color-scheme: dark; }
