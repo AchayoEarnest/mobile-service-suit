@@ -16,7 +16,7 @@ use serde::Serialize;
 use std::{collections::HashSet, sync::Mutex};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum OpKind { ReadInfo, Sideload, Flash, FactoryReset }
+pub enum OpKind { ReadInfo, Sideload, Flash, FactoryReset, IosUpdate, BackupRestore }
 impl OpKind {
     pub fn destructive(self) -> bool { self != OpKind::ReadInfo }
 }

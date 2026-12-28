@@ -100,7 +100,7 @@ pub fn update_ios(engine: &Engine, path: &str, product: &str, erase: bool, autho
     args.push(path.trim());
     let work = || run(tool.clone(), &args, 3600).map(|_| ());
     let job = Job { device: (device.serial.clone(), product.trim().into()), check: &check, work: &work };
-    submit(engine, job, if erase { OpKind::FactoryReset } else { OpKind::Flash }, authorization, confirmation)
+    submit(engine, job, if erase { OpKind::FactoryReset } else { OpKind::IosUpdate }, authorization, confirmation)
 }
 
 /// Copies a backup into a new folder on the phone, so nothing is overwritten.
@@ -119,5 +119,5 @@ pub fn restore_backup(engine: &Engine, path: &str, authorization: &str, confirma
     let check = || Ok(());
     let work = || run(adb.clone(), &["-s", serial, "push", path.trim(), &target], 3600).map(|_| ());
     let job = Job { device: (serial.clone(), "Android (backup restore)".into()), check: &check, work: &work };
-    submit(engine, job, OpKind::Sideload, authorization, confirmation)
+    submit(engine, job, OpKind::BackupRestore, authorization, confirmation)
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import ErrorHelp from "./ErrorHelp";
 
 type Ipsw = { version: string; build: string; products: string[]; compatible: boolean };
 
@@ -65,6 +66,7 @@ export default function Restore() {
         <button disabled={busy || !authorization} onClick={() => record(false)}>Restore failed</button>
       </>}
       {message && <p role="status">{message}</p>}
+      <ErrorHelp />
     </div>
   );
 }
