@@ -140,7 +140,19 @@ pub fn scan() -> Scan {
     }
     if cfg!(target_os = "macos") {
         match run("/usr/sbin/system_profiler".into(), &["SPUSBDataType", "-json"], 15) {
-            Ok(out) => scan.devices.extend(parse_apple(&out)),
+            Ok(out) => {
+                scan.devices.extend(parse_apple(&out));
+                for phone in parse_android_usb(&out) {
+                    // Skip phones that adb or fastboot already listed.
+                    if scan.devices.iter().any(|d| d.serial == phone.serial) { continue; }
+                    if phone.mode == "USB only" {
+                        scan.notes.push(format!("{} is connected but USB debugging is not available. \
+                            On the phone: turn off Auto Blocker if present, tap Build number 7 times, \
+                            enable USB debugging, reconnect and tap Allow.", phone.name));
+                    }
+                    scan.devices.push(phone);
+                }
+            }
             Err(e) => scan.notes.push(format!("Apple device check failed: {e}")),
         }
     } else if cfg!(windows) {
@@ -186,4 +198,39 @@ pub fn parse_windows_apple(json: &str) -> Vec<Detected> {
         };
         Some(Detected { serial: crate::mask(serial), name: name.into(), mode: mode.into(), os: String::new() })
     }).collect()
+}
+
+/// Android phones macOS can see on USB, whether or not debugging is on.
+pub fn parse_android_usb(json: &str) -> Vec<Detected> {
+    fn walk(v: &Value, found: &mut Vec<Detected>) {
+        if let Some(items) = v.as_array() {
+            items.iter().for_each(|i| walk(i, found));
+            return;
+        }
+        let text = |k: &str| v[k].as_str().unwrap_or("").to_lowercase();
+        let (vendor, product, name) = (text("vendor_id"), text("product_id"), text("_name"));
+        let id = vendor.get(2..6).unwrap_or("");
+        let brand = match id {
+            "04e8" => "Samsung", "18d1" => "Google", "2717" => "Xiaomi", "0e8d" => "MediaTek",
+            "2a70" => "OnePlus", "22d9" => "Oppo", "2d95" => "Vivo", "22b8" => "Motorola",
+            "12d1" => "Huawei", "0fce" => "Sony", _ => "",
+        };
+        // These makers also sell drives and modems, so require an Android-looking name.
+        let download = id == "04e8" && product.starts_with("0x685d");
+        let phone = !["04e8", "12d1", "0fce"].contains(&id) || name.contains("android") || download;
+        if !brand.is_empty() && phone {
+            found.push(Detected {
+                serial: crate::mask(v["serial_num"].as_str().unwrap_or("")),
+                name: format!("{brand} device"),
+                mode: if download { "Download mode" } else { "USB only" }.into(),
+                os: String::new(),
+            });
+        }
+        for key in ["SPUSBDataType", "_items"] {
+            if !v[key].is_null() { walk(&v[key], found); }
+        }
+    }
+    let mut found = Vec::new();
+    if let Ok(v) = serde_json::from_str(json) { walk(&v, &mut found); }
+    found
 }
